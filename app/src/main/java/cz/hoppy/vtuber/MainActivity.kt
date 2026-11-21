@@ -85,7 +85,7 @@ class MainActivity : AppCompatActivity() {
         setBackground(Prefs.get(this).getInt("bgIndex", 0))
         sceneView.cameraManipulator = null      // dotyk neotáčí kamerou, záběr řídí Facecam
         tracker = FaceTracker(this)
-        avatar = HoppyAvatar(sceneView, tracker)
+        avatar = HoppyAvatar(sceneView, tracker, character = Character.current(this))
         avatar.loadExpressions()
         // záběr přepočítat při každé změně velikosti (panel dole zakrývá část obrazovky)
         sceneView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> reframe() }
@@ -237,6 +237,25 @@ class MainActivity : AppCompatActivity() {
         findViewById<Chip>(R.id.chipOutfit).setOnLongClickListener { pickBirthday(); true }
         findViewById<Chip>(R.id.chipHeadset).setOnCheckedChangeListener { _, c ->
             avatar.wardrobe?.setHeadset(c); avatar.saveExpressions()
+        }
+        // výběr postavy: Hoppy / Copper (aktivita se znovu vytvoří s novým modelem)
+        val chars = Character.available(this)
+        findViewById<Chip>(R.id.chipCharacter).apply {
+            val ch = avatar.character
+            text = "${ch.emoji} ${ch.label}"
+            visibility = if (chars.size > 1) View.VISIBLE else View.GONE
+            setOnClickListener {
+                if (recording) { Toast.makeText(this@MainActivity, "Nejdřív zastav nahrávání", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
+                val next = chars[(chars.indexOf(ch) + 1) % chars.size]
+                Character.set(this@MainActivity, next)
+                next.credit?.let { Toast.makeText(this@MainActivity, it, Toast.LENGTH_LONG).show() }
+                recreate()
+            }
+        }
+        // oblečky jsou šité jen na Hoppy
+        if (!avatar.character.outfits) {
+            findViewById<View>(R.id.chipOutfit).visibility = View.GONE
+            findViewById<View>(R.id.chipHeadset).visibility = View.GONE
         }
         findViewById<Chip>(R.id.chipBubble).setOnClickListener { startBubble() }
         findViewById<Chip>(R.id.chipBubble).setOnLongClickListener {

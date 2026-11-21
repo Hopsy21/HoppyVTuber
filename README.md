@@ -27,6 +27,19 @@ Rekvizity (mrkev, srdíčka, hvězdičky, kapky, teploměr…) jsou v `app/src/m
 ## 🐰 Pohyb jako v originále
 Postava pořád hraje animaci **Idle** z modelu (houpání uší, ocásku a těla). 👋 Mávat a 😊 Radost spouští animace **Wave** a **Happy** z modelu (plynulé prolnutí). Uši a ocásek jsou navíc **pružné**: dobíhají a houpou se, když hneš hlavou. Ladění: `EAR_FLOP`, `EAR_STIFF`, `EAR_DAMP`, `TAIL_WAG`, `BODY_FOLLOW` v `HoppyAvatar.kt`.
 
+## 🦊 Výběr postavy: Hoppy / Copper
+Tlačítko **🐰 Hoppy / 🦊 Copper** v aplikaci přepne postavu (platí i pro bublinu). Copper umí to samé co Hoppy: sledování hlavy, animace (Idle, mluvení, mávání, radost), pružné uši a ocásek, mluvení pusou, mrkání, radost, UwU, blush, všechny efekty, nahrávání a měnič hlasu. Oblečky jsou šité jen na Hoppy.
+Copper má v základu úsměv (původní model je smutný).
+
+Jak vznikl (`app/src/vtuber/assets/models/copper.glb`, jen ve VTuber APK):
+```
+python3 tools/convert_specgloss.py copper_downloadable_version.glb copper_mr.glb
+python3 tools/build_copper.py copper_mr.glb app/src/main/assets/models/hoppy.glb app/src/vtuber/assets/models/copper.glb
+```
+Skript z jedné statické sochy udělá postavu: kostra se stejnými jmény kostí jako Hoppy, Hoppyiny animace přenesené na Coppera (mávání upravené pro jeho velkou hlavu), a výrazy jako „nálepky" přesně na povrchu hlavy (úsměv, otevřená pusa, zavřená očka, UwU očka, blush).
+
+**Poděkování:** model „Copper (downloadable version)" od [457R4L_xX](https://sketchfab.com/457R4L_xX), [Sketchfab](https://sketchfab.com/3d-models/copper-downloadable-version-2d53af00f35640b9969c82801b62f5b1), licence [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/). Upraveno: kostra, animace, výrazy obličeje, materiály.
+
 ## 👕 Oblečky a 🎧 sluchátka
 **👕** v aplikaci (i v bublině) přepíná: Bez oblečku → 📅 Podle data → 🎄 Vánoce → 🥂 Silvestr → 🎃 Halloween → 🎂 Narozeniny.
 **📅 Podle data** obleče Hoppy samo: Vánoce 1.–26. 12., Silvestr 31. 12.–1. 1., Halloween 24. 10.–1. 11., Narozeniny v den, který nastavíš **dlouhým stiskem 👕**.

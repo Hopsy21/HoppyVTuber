@@ -26,6 +26,8 @@ class HoppyAvatar(
     private val sceneView: SceneView,
     private val tracker: FaceSource,
     modelUnits: Float = MODEL_UNITS,
+    /** Která postava (Hoppy / Copper) – obě mají stejnou kostru a Face_* uzly. */
+    val character: Character = Character.HOPPY,
 ) {
     companion object {
         // ---- ladicí konstanty: pokud se postava otáčí na opačnou stranu, změň znaménko ----
@@ -54,8 +56,6 @@ class HoppyAvatar(
         const val TAIL_WAG = 12f           // základní vrtění ocáskem (stupně)
         const val BODY_FOLLOW = 0.25f      // kolik natočení hlavy převezme tělo
 
-        private const val EYE_CY = 0.1425f
-        private const val EYE_CX = 0.065f
 
         // tan(fov/2)*2 pro výchozí objektiv 28 mm (senzor 24 mm)
         private const val VIEW_PER_DIST = 24f / 28f
@@ -122,7 +122,7 @@ class HoppyAvatar(
     }
 
     private fun load(modelUnits: Float) {
-        val instance = sceneView.modelLoader.createModelInstance(ModelBuffers.get(sceneView.context, "models/hoppy.glb"))
+        val instance = sceneView.modelLoader.createModelInstance(ModelBuffers.get(sceneView.context, character.model))
         val node = ModelNode(
             modelInstance = instance,
             autoAnimate = false,                 // animace řídíme sami
@@ -135,7 +135,7 @@ class HoppyAvatar(
         for (name in listOf(
             "Root", "Head", "UpperTorso", "Tail", "LeftEar", "RightEar",
             "LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm",
-            "Face_EyeLeft", "Face_EyeRight", "Face_EyesClosed",
+            "Face_EyeLeft", "Face_EyeRight", "Face_EyesClosed", "Face_EyesUwu",
             "Face_MouthClosed", "Face_MouthOpen", "Face_BlushLeft", "Face_BlushRight"
         )) {
             val e = asset.getFirstEntityByName(name)
@@ -144,11 +144,13 @@ class HoppyAvatar(
             tm.getTransform(tm.getInstance(e), m)
             bones[name] = Bone(e, m, unitScale(m))
         }
-        bones["Face_BlushLeft"]?.shown?.let { placeBlush(it, 1f) }
-        bones["Face_BlushRight"]?.shown?.let { placeBlush(it, -1f) }
+        if (character.customBlush) {
+            bones["Face_BlushLeft"]?.shown?.let { placeBlush(it, 1f) }
+            bones["Face_BlushRight"]?.shown?.let { placeBlush(it, -1f) }
+        }
         val all = HashMap<String, Int>()
         for (n in Wardrobe.BONES) asset.getFirstEntityByName(n).takeIf { it != 0 }?.let { all[n] = it }
-        wardrobe = Wardrobe(sceneView, node, all)
+        wardrobe = if (character.outfits) Wardrobe(sceneView, node, all) else null
         instance.animator.let { a ->
             for (i in 0 until a.animationCount) anim[a.getAnimationName(i)] = i
         }
@@ -247,6 +249,12 @@ class HoppyAvatar(
         pose.reset()
         val headW = FloatArray(16)
         bones["Head"]?.let { tm.getWorldTransform(tm.getInstance(it.entity), headW) }
+        // Copper: efekty zvětšit a posunout na jeho (větší) obličej
+        if (character.fxScale != 1f) {
+            val o = character.fxOffset
+            Matrix.translateM(headW, 0, o[0], o[1], o[2])
+            Matrix.scaleM(headW, 0, character.fxScale, character.fxScale, character.fxScale)
+        }
         try { effects.update(t, dt, headW, pose) }
         catch (e: Exception) { CrashLog.note(sceneView.context, "efekt", e); effects.stop(); pose.reset() }
         poseHook?.invoke(pose, t)
@@ -315,11 +323,14 @@ class HoppyAvatar(
         closedEyes = eyes == Eyes.CLOSED
         val openEyes = eyes == Eyes.AUTO || eyes == Eyes.WIDE
         val es = 1f
-        face("Face_EyeLeft", openEyes, es, es * pose.squint, EYE_CX, EYE_CY)
-        face("Face_EyeRight", openEyes, es, es * pose.squint, -EYE_CX, EYE_CY)
+        face("Face_EyeLeft", openEyes, es, es * pose.squint, character.eyeCX, character.eyeCY)
+        face("Face_EyeRight", openEyes, es, es * pose.squint, -character.eyeCX, character.eyeCY)
+        val ownUwu = bones.containsKey("Face_EyesUwu")
+        face("Face_EyesUwu", eyes == Eyes.UWU && ownUwu)
         when (eyes) {
             Eyes.CLOSED -> face("Face_EyesClosed", true)
-            Eyes.UWU -> face("Face_EyesClosed", true, -1f, -1f, 0f, EYE_CY)   // otočené o 180° = „u u“
+            // Hoppy: otočené zavřené oči o 180° = „u u“; Copper má vlastní nálepku
+            Eyes.UWU -> if (ownUwu) face("Face_EyesClosed", false) else face("Face_EyesClosed", true, -1f, -1f, 0f, character.eyeCY)
             else -> face("Face_EyesClosed", false)
         }
 
@@ -333,7 +344,8 @@ class HoppyAvatar(
         }
         openMouth = wantK != null
         face("Face_MouthClosed", wantK == null)
-        if (wantK != null) face("Face_MouthOpen", true, 0.85f + 0.15f * wantK, wantK, 0f, 0.07f)
+        if (wantK != null && !character.mouthScales) face("Face_MouthOpen", true)
+        else if (wantK != null) face("Face_MouthOpen", true, 0.85f + 0.15f * wantK, wantK, 0f, 0.07f)
         else face("Face_MouthOpen", false)
 
         val blush = blushOn || pose.blush || happyAmt > 0.5f

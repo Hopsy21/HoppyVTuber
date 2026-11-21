@@ -107,6 +107,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal">
+                    <com.google.android.material.chip.Chip android:id="@+id/chipCharacter" style="@style/Widget.Hoppy.Chip" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="8dp" android:checkable="false" android:text="🐰 Hoppy" />
                     <com.google.android.material.chip.Chip android:id="@+id/chipFaceCam" style="@style/Widget.Hoppy.Chip" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="8dp" android:checkable="true" android:checked="true" android:text="👤 Facecam" />
                     <com.google.android.material.chip.Chip android:id="@+id/chipOutfit" style="@style/Widget.Hoppy.Chip" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="8dp" android:checkable="false" android:text="📅 Podle data" />
                     <com.google.android.material.chip.Chip android:id="@+id/chipHeadset" style="@style/Widget.Hoppy.Chip" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="8dp" android:checkable="true" android:text="🎧 Sluchátka" />
